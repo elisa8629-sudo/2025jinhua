@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>金華國小家長會財務組｜AI 公文系統</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F2E7;
+    --paper-deep:#EEE7D6;
+    --card:#FFFEFA;
+    --ink:#222a36;
+    --ink-soft:#5b5648;
+    --ink-faint:#9b9382;
+    --seal:#a23a2e;
+    --seal-deep:#7e2c22;
+    --seal-soft:#e7c9bd;
+    --gold:#a9842f;
+    --gold-soft:#f1e3bd;
+    --green:#3c6b4c;
+    --green-soft:#dfe9de;
+    --line:#ddd4bc;
+    --line-soft:#e9e2cd;
+    --shadow: 0 1px 2px rgba(40,30,10,.04), 0 6px 18px rgba(40,30,10,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Noto Sans TC', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .serif{ font-family:'Noto Serif TC', serif; }
+  .mono{ font-family:'Space Mono', monospace; letter-spacing:0.02em; }
+
+  /* ---------- layout ---------- */
+  .app{
+    display:grid;
+    grid-template-columns: 248px 1fr;
+    min-height:100vh;
+  }
+  .sidebar{
+    background: linear-gradient(180deg, #25201a 0%, #1c1814 100%);
+    color:#e8e2d2;
+    padding:22px 16px 18px;
+    display:flex;
+    flex-direction:column;
+    position:sticky;
+    top:0;
+    height:100vh;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; padding:4px 6px 20px; border-bottom:1px solid rgba(255,255,255,.1); margin-bottom:18px;}
+  .seal-mark{
+    width:42px;height:42px;border-radius:50%;
+    border:2px solid var(--seal-soft);
+    display:flex;align-items:center;justify-content:center;
+    color:#e7c9bd; font-family:'Noto Serif TC',serif; font-weight:900; font-size:13px;
+    flex-shrink:0;
+    transform:rotate(-6deg);
+  }
+  .brand-title{ font-family:'Noto Serif TC',serif; font-weight:700; font-size:14.5px; line-height:1.3;}
+  .brand-sub{ font-size:11px; color:#b8ad8f; margin-top:2px; letter-spacing:.04em;}
+  nav{ display:flex; flex-direction:column; gap:3px; flex:1;}
+  .nav-item{
+    display:flex; align-items:center; gap:10px;
+    padding:11px 12px; border-radius:8px;
+    color:#cfc6ae; background:transparent; border:none;
+    font-family:'Noto Sans TC',sans-serif; font-size:13.5px; font-weight:500;
+    cursor:pointer; text-align:left; width:100%;
+    transition:background .15s, color .15s;
+  }
+  .nav-item .num{ margin-left:auto; font-family:'Space Mono',monospace; font-size:10.5px; color:#8a8068; background:rgba(255,255,255,.06); padding:1px 6px; border-radius:10px;}
+  .nav-item:hover{ background:rgba(255,255,255,.06); color:#f1ead8;}
+  .nav-item.active{ background:rgba(231,201,189,.14); color:#f1ead8; }
+  .nav-item.active .icon{ color:var(--seal-soft); }
+  .nav-item .icon{ width:18px; flex-shrink:0; }
+  .sidebar-foot{ font-size:10.5px; color:#867c63; border-top:1px solid rgba(255,255,255,.08); padding-top:14px; margin-top:10px; line-height:1.6;}
+
+  .content{ padding:30px 38px 60px; max-width:1180px; }
+  .topbar{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:26px; padding-bottom:16px; border-bottom:1.5px solid var(--line);}
+  .topbar h1{ font-family:'Noto Serif TC',serif; font-size:23px; font-weight:700; margin:0 0 4px;}
+  .topbar .breadcrumb{ font-size:12px; color:var(--ink-faint); }
+  .date-chip{
+    font-family:'Space Mono',monospace; font-size:11.5px; color:var(--ink-soft);
+    background:var(--card); border:1px solid var(--line); border-radius:20px; padding:6px 14px;
+  }
+
+  .view{ display:none; animation: fade .35s ease; }
+  .view.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- cards / generic ---------- */
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    box-shadow:var(--shadow);
+  }
+  .grid-stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:26px;}
+  .stat{
+    padding:18px 18px 16px; position:relative; overflow:hidden;
+  }
+  .stat::before{
+    content:''; position:absolute; top:-30px; right:-30px; width:90px; height:90px; border-radius:50%;
+    background:var(--stat-color, var(--seal-soft)); opacity:.5;
+  }
+  .stat .label{ font-size:12px; color:var(--ink-soft); font-weight:500; position:relative;}
+  .stat .value{ font-family:'Noto Serif TC',serif; font-size:30px; font-weight:900; margin-top:6px; position:relative; color:var(--ink);}
+  .stat .sub{ font-size:11px; color:var(--ink-faint); margin-top:4px; position:relative;}
+
+  .section-title{ font-family:'Noto Serif TC',serif; font-size:16px; font-weight:700; margin:0 0 14px; display:flex; align-items:center; gap:8px;}
+  .section-title .tag{ font-family:'Space Mono',monospace; font-size:10px; color:var(--seal); border:1px solid var(--seal-soft); border-radius:4px; padding:2px 6px; font-weight:700;}
+
+  table{ width:100%; border-collapse:collapse; font-size:13px;}
+  thead th{
+    text-align:left; font-weight:600; color:var(--ink-soft); font-size:11.5px;
+    padding:10px 14px; border-bottom:1.5px solid var(--line); background:var(--paper-deep);
+    white-space:nowrap;
+  }
+  thead th:first-child{ border-radius:8px 0 0 0;}
+  thead th:last-child{ border-radius:0 8px 0 0;}
+  tbody td{ padding:11px 14px; border-bottom:1px solid var(--line-soft); vertical-align:middle;}
+  tbody tr:hover{ background:#fbf8ef; }
+  .group-row td{ background:var(--gold-soft); font-weight:700; font-size:12px; color:#7a611f; padding:7px 14px; }
+
+  .badge{ display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; padding:4px 10px; border-radius:20px; white-space:nowrap;}
+  .badge::before{ content:''; width:6px;height:6px;border-radius:50%; background:currentColor;}
+  .badge.pending{ background:#f6e8d8; color:#9c6418;}
+  .badge.progress{ background:#dde7f3; color:#2f5d96;}
+  .badge.done{ background:var(--green-soft); color:var(--green);}
+  .badge.urgent{ background:var(--seal-soft); color:var(--seal-deep);}
+
+  .btn{
+    font-family:'Noto Sans TC',sans-serif; font-size:13px; font-weight:600;
+    border-radius:8px; padding:9px 16px; cursor:pointer; border:1.5px solid transparent;
+    display:inline-flex; align-items:center; gap:6px;
+    transition: all .15s;
+  }
+  .btn-primary{ background:var(--seal); color:#fff8f3; }
+  .btn-primary:hover{ background:var(--seal-deep); }
+  .btn-primary:disabled{ background:#cdbdab; cursor:not-allowed; }
+  .btn-ghost{ background:transparent; border-color:var(--line); color:var(--ink-soft); }
+  .btn-ghost:hover{ border-color:var(--ink-soft); color:var(--ink);}
+  .btn-small{ padding:6px 12px; font-size:12px; }
+  .btn-gold{ background:var(--gold-soft); color:#7a611f; border-color:#e2cd8e;}
+  .btn-gold:hover{ background:#e9d89e; }
+
+  /* ---------- AI draft view ---------- */
+  .draft-layout{ display:grid; grid-template-columns: 1fr 1fr; gap:22px; align-items:start;}
+  .form-card{ padding:22px; }
+  label{ display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin:16px 0 6px;}
+  label:first-child{ margin-top:0;}
+  input[type=text], textarea{
+    width:100%; font-family:'Noto Sans TC',sans-serif; font-size:13.5px;
+    border:1.5px solid var(--line); border-radius:8px; padding:10px 12px; background:#fffdf9; color:var(--ink);
+    resize:vertical;
+  }
+  input[type=text]:focus, textarea:focus{ outline:2px solid var(--gold-soft); border-color:var(--gold); }
+  .item-row{ display:grid; grid-template-columns: 1fr 110px 32px; gap:8px; margin-bottom:8px;}
+  .item-row input{ font-size:13px; padding:8px 10px;}
+  .add-row{ font-size:12px; color:var(--gold); background:none; border:1px dashed var(--gold); border-radius:7px; padding:6px 10px; cursor:pointer; margin-top:4px;}
+  .remove-row{ background:none; border:none; color:var(--ink-faint); cursor:pointer; font-size:16px; }
+  .remove-row:hover{ color:var(--seal); }
+  .ai-toolbar{ display:flex; gap:8px; margin-top:18px; flex-wrap:wrap;}
+  .output-card{ padding:22px; min-height:380px; display:flex; flex-direction:column;}
+  .output-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;}
+  .draft-text{
+    flex:1; white-space:pre-wrap; font-size:13.5px; line-height:1.85; color:var(--ink);
+    background:#fffdf6; border:1px solid var(--line-soft); border-radius:8px; padding:18px;
+    font-family:'Noto Sans TC',sans-serif;
+    min-height:280px;
+  }
+  .placeholder{ color:var(--ink-faint); display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:10px; text-align:center; font-size:13px;}
+  .loading-dots span{ display:inline-block; width:6px;height:6px;border-radius:50%; background:var(--seal); margin:0 2px; animation: bounce 1.1s infinite ease-in-out;}
+  .loading-dots span:nth-child(2){ animation-delay:.15s;}
+  .loading-dots span:nth-child(3){ animation-delay:.3s;}
+  @keyframes bounce{ 0%,80%,100%{ transform:scale(.6); opacity:.4;} 40%{ transform:scale(1); opacity:1;} }
+
+  /* form replica (official 請購單 layout) */
+  .form-replica{ border:1.5px solid var(--ink); background:#fff; color:#1a1a1a; font-size:12px; border-radius:2px; overflow:hidden;}
+  .fr-title{ text-align:center; padding:14px 0 6px; }
+  .fr-title h2{ margin:0; font-family:'Noto Serif TC',serif; font-size:14.5px; font-weight:700;}
+  .fr-title h3{ margin:4px 0 0; font-size:14px; font-weight:700; text-decoration:underline; text-decoration-thickness:2px;}
+  .fr-no{ text-align:right; font-size:10.5px; padding:0 12px 8px; color:#444;}
+  .fr-unit-row{ padding:7px 12px; border-top:1.5px solid var(--ink); font-size:11.5px; line-height:1.8;}
+  .fr-table{ width:100%; border-collapse:collapse; font-size:11.5px; border-top:1.5px solid var(--ink);}
+  .fr-table td{ border:1px solid var(--ink); padding:7px 9px; vertical-align:middle; line-height:1.55;}
+  .fr-label-cell{ background:#f2efe2; font-weight:700; white-space:nowrap; width:1%;}
+  .digit-boxes{ display:flex; gap:0; }
+  .digit-box{ width:21px;height:21px; border:1px solid var(--ink); display:flex; align-items:center; justify-content:center; font-family:'Space Mono',monospace; font-size:12px; margin-left:-1px; background:#fff;}
+  .digit-box:first-child{ margin-left:0;}
+  .digit-label{ font-size:8.5px; text-align:center; color:#777; margin-top:1px;}
+
+  /* form type tabs */
+  .form-tabs{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px; }
+  .tab-pill{
+    font-family:'Noto Sans TC',sans-serif; font-size:13px; font-weight:600;
+    padding:9px 16px; border-radius:20px; border:1.5px solid var(--line);
+    background:var(--card); color:var(--ink-soft); cursor:pointer; transition: all .15s;
+  }
+  .tab-pill:hover{ border-color:var(--gold); color:var(--ink); }
+  .tab-pill.active{ background:var(--seal); border-color:var(--seal); color:#fff8f3; }
+  .tab-pill-add{ background:transparent; border-style:dashed; color:var(--gold); border-color:var(--gold); }
+  .tab-pill-add:hover{ background:var(--gold-soft); color:#7a611f; border-color:#e2cd8e; }
+  .formtab-pane{ display:none; }
+  .formtab-pane.active{ display:block; animation: fade .3s ease; }
+
+  /* approval flow */
+  .flow-select{ margin-bottom:24px; }
+  select{
+    font-family:'Noto Sans TC',sans-serif; font-size:13.5px; padding:9px 14px; border-radius:8px;
+    border:1.5px solid var(--line); background:#fffdf9; color:var(--ink); min-width:280px;
+  }
+  .stepper{ display:flex; align-items:flex-start; padding:30px 4px 10px; }
+  .step{ flex:1; text-align:center; position:relative; padding:0 4px; }
+  .step .circle{
+    width:38px;height:38px;border-radius:50%; margin:0 auto 9px; display:flex; align-items:center; justify-content:center;
+    font-family:'Noto Serif TC',serif; font-weight:700; font-size:14px; border:2.5px solid var(--line); background:#fff; color:var(--ink-faint);
+    position:relative; z-index:2;
+  }
+  .step.done .circle{ background:var(--green); border-color:var(--green); color:#fff;}
+  .step.current .circle{ background:#fff; border-color:var(--seal); color:var(--seal); box-shadow:0 0 0 4px var(--seal-soft);}
+  .step .line{ position:absolute; top:19px; left:-50%; width:100%; height:2.5px; background:var(--line); z-index:1;}
+  .step:first-child .line{ display:none; }
+  .step.done .line, .step.current .line{ background:var(--green); }
+  .step .role{ font-weight:700; font-size:12px; line-height:1.3;}
+  .step .person{ font-size:10.5px; color:var(--ink-soft); margin-top:2px;}
+  .step .when{ font-size:10px; color:var(--ink-faint); margin-top:3px; font-family:'Space Mono',monospace;}
+
+  /* templates */
+  .tpl-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .tpl-card{ padding:18px; cursor:default; display:flex; flex-direction:column; gap:8px; transition:box-shadow .15s, transform .15s;}
+  .tpl-card:hover{ box-shadow:0 4px 18px rgba(40,30,10,.1); transform:translateY(-2px); }
+  .tpl-icon{ width:38px;height:38px;border-radius:9px; background:var(--gold-soft); color:#7a611f; display:flex;align-items:center;justify-content:center; font-size:18px;}
+  .tpl-name{ font-weight:700; font-size:14.5px; }
+  .tpl-desc{ font-size:12px; color:var(--ink-soft); line-height:1.55; min-height:36px;}
+  .tpl-meta{ font-size:11px; color:var(--ink-faint); display:flex; justify-content:space-between; align-items:center; margin-top:4px;}
+
+  .filter-row{ display:flex; gap:10px; margin-bottom:16px; align-items:center;}
+
+  /* toast */
+  #toast{
+    position:fixed; bottom:26px; right:26px; background:var(--ink); color:#f4efe0; padding:13px 20px;
+    border-radius:9px; font-size:13px; box-shadow:0 8px 24px rgba(0,0,0,.25); display:none; align-items:center; gap:10px;
+    z-index:999;
+  }
+  #toast.show{ display:flex; animation: toastIn .25s ease; }
+  @keyframes toastIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+  @media (max-width: 980px){
+    .app{ grid-template-columns:1fr; }
+    .sidebar{ position:relative; height:auto; flex-direction:row; overflow-x:auto;}
+    nav{ flex-direction:row; }
+    .grid-stats{ grid-template-columns:repeat(2,1fr);}
+    .draft-layout{ grid-template-columns:1fr;}
+    .tpl-grid{ grid-template-columns:1fr 1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="seal-mark">金華</div>
+      <div>
+        <div class="brand-title">家長會財務組</div>
+        <div class="brand-sub">AI 公文系統 prototype</div>
+      </div>
+    </div>
+    <nav id="nav">
+      <button class="nav-item active" data-view="dashboard"><span class="icon">▣</span>總覽儀表板</button>
+      <button class="nav-item" data-view="ai-draft"><span class="icon">✎</span>撰寫各項申請表單</button>
+      <button class="nav-item" data-view="incoming"><span class="icon">▾</span>收文管理<span class="num" id="nav-incoming-count">5</span></button>
+      <button class="nav-item" data-view="outgoing"><span class="icon">▴</span>發文管理</button>
+      <button class="nav-item" data-view="approval"><span class="icon">⛓</span>簽核追蹤</button>
+      <button class="nav-item" data-view="templates"><span class="icon">▤</span>公文範本庫</button>
+    </nav>
+    <div class="sidebar-foot">金華國小家長會財務組<br>內部作業原型 · 僅供操作示意</div>
+  </aside>
+
+  <main class="content">
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="view active" id="view-dashboard">
+      <div class="topbar">
+        <div>
+          <div class="breadcrumb">總覽儀表板</div>
+          <h1>早安，財務組 👋</h1>
+        </div>
+        <div class="date-chip" id="dateChip">—</div>
+      </div>
+
+      <div class="grid-stats">
+        <div class="card stat" style="--stat-color:var(--seal-soft)">
+          <div class="label">待辦事項</div>
+          <div class="value">7</div>
+          <div class="sub">其中 2 件逾期</div>
+        </div>
+        <div class="card stat" style="--stat-color:var(--gold-soft)">
+          <div class="label">本月發文統計</div>
+          <div class="value">14</div>
+          <div class="sub">較上月 +3 件</div>
+        </div>
+        <div class="card stat" style="--stat-color:var(--green-soft)">
+          <div class="label">AI 節省時間（本月估算）</div>
+          <div class="value">6.2<span style="font-size:15px;">hr</span></div>
+          <div class="sub">以平均每份省 28 分鐘估算</div>
+        </div>
+        <div class="card stat" style="--stat-color:#e3ddf0">
+          <div class="label">待簽核公文</div>
+          <div class="value">3</div>
+          <div class="sub">平均待簽 1.8 天</div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:22px;">
+        <div class="section-title">近期公文一覽 <span class="tag">最新 6 筆</span></div>
+        <table>
+          <thead><tr><th>文號</th><th>主旨</th><th>類型</th><th>狀態</th><th>期限／日期</th></tr></thead>
+          <tbody id="recentDocsTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ 撰寫各項申請表單 ============ -->
+    <section class="view" id="view-ai-draft">
+      <div class="topbar">
+        <div>
+          <div class="breadcrumb">撰寫各項申請表單</div>
+          <h1 id="formTabTitle">請購單暨黏貼憑證</h1>
+        </div>
+        <div class="date-chip" id="formTabHint">依官方表單格式即時預覽</div>
+      </div>
+
+      <div class="form-tabs" id="formTabs">
+        <button class="tab-pill active" data-formtab="purchase" data-title="請購單暨黏貼憑證" data-hint="依官方表單格式即時預覽">活動經費請購單</button>
+        <button class="tab-pill" data-formtab="venue" data-title="場地借用申請書" data-hint="AI 協助草擬申請文字">場地借用申請</button>
+        <button class="tab-pill" data-formtab="donation" data-title="捐款收據開立" data-hint="AI 協助草擬收據與感謝文字">捐款收據開立</button>
+        <button class="tab-pill" data-formtab="settlement" data-title="經費結算報告" data-hint="AI 協助草擬結算說明文字">經費結算報告</button>
+        <button class="tab-pill" data-formtab="meeting" data-title="委員會議紀錄通知" data-hint="AI 協助草擬會議通知文字">委員會議紀錄通知</button>
+        <button class="tab-pill tab-pill-add" id="addFormTypeBtn" type="button">＋ 新增表單格式</button>
+      </div>
+
+      <div class="formtab-pane active" data-pane="purchase">
+      <div class="draft-layout">
+        <div class="card form-card">
+          <label>申請單位</label>
+          <select id="applyUnit" style="width:100%;">
+            <option value="家長會">家長會</option>
+            <option value="故事團">故事團</option>
+            <option value="課輔團">課輔團</option>
+            <option value="導護團">導護團</option>
+            <option value="綠手指">綠手指</option>
+            <option value="其他">其他</option>
+          </select>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div>
+              <label>申請日期</label>
+              <input type="date" id="applyDate">
+            </div>
+            <div>
+              <label>活動日期</label>
+              <input type="date" id="actDate">
+            </div>
+          </div>
+
+          <label>申請人 ①</label>
+          <input type="text" id="applicant" placeholder="例：陳怡君">
+
+          <label style="display:flex; align-items:center; justify-content:space-between;">
+            <span>活動說明</span>
+            <span style="display:flex; gap:6px;">
+              <button class="btn btn-ghost btn-small" id="aiDescBtn" type="button">✎ AI 協助撰寫</button>
+            </span>
+          </label>
+          <textarea id="actDesc" rows="3" placeholder="簡述活動目的、辦理日期、參與對象等，或先填關鍵字後按「AI 協助撰寫」"></textarea>
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <button class="btn btn-ghost btn-small" data-refine="formal" type="button">更正式</button>
+            <button class="btn btn-ghost btn-small" data-refine="concise" type="button">更精簡</button>
+          </div>
+
+          <label>請款明細</label>
+          <div id="itemRows"></div>
+          <button class="add-row" id="addRowBtn" type="button">＋ 新增明細項目</button>
+          <div style="text-align:right; font-size:12.5px; color:var(--ink-soft); margin-top:6px;">明細小計：<strong class="mono" id="itemSubtotal">$0</strong></div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div>
+              <label>領款日期</label>
+              <input type="date" id="payDate">
+            </div>
+            <div>
+              <label>領款人 ⑤</label>
+              <input type="text" id="payee" placeholder="例：陳怡君">
+            </div>
+          </div>
+
+          <label>請款人帳號（領款備註用，不印於表單金額欄）</label>
+          <input type="text" id="payeeAccount" placeholder="例：(007)第一銀行 123-45-678901 戶名：陳怡君">
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div>
+              <label>發票張數</label>
+              <input type="text" id="invoiceCount" placeholder="0">
+            </div>
+            <div>
+              <label>收據張數</label>
+              <input type="text" id="receiptCount" placeholder="0">
+            </div>
+          </div>
+
+          <div style="margin:18px 0 6px; padding-top:14px; border-top:1.5px dashed var(--line); font-size:12px; color:var(--ink-faint);">以下家長會人員填寫</div>
+
+          <label>預算科目</label>
+          <input type="text" id="budgetItem" placeholder="例：活動雜支">
+
+          <label>付款方式</label>
+          <select id="paymentMethod" style="width:100%;">
+            <option value="郵局">郵局</option>
+            <option value="零用金">零用金</option>
+          </select>
+
+          <label>指定捐款</label>
+          <div style="display:flex; gap:14px; align-items:center; margin-top:2px;">
+            <label style="margin:0; font-weight:400; display:flex; gap:5px; align-items:center;"><input type="radio" name="donation" value="否" checked style="width:auto;"> 否</label>
+            <label style="margin:0; font-weight:400; display:flex; gap:5px; align-items:center;"><input type="radio" name="donation" value="是" style="width:auto;"> 是</label>
+            <input type="text" id="donationNote" placeholder="若為「是」請說明指定用途" style="flex:1;">
+          </div>
+
+          <label>內容說明</label>
+          <input type="text" id="contentNote" placeholder="家長會人員填寫用">
+
+          <label>補充說明</label>
+          <input type="text" id="supplementNote" placeholder="選填">
+
+          <label>匯費</label>
+          <div style="display:flex; gap:14px; align-items:center; margin-top:2px;">
+            <label style="margin:0; font-weight:400; display:flex; gap:5px; align-items:center;"><input type="radio" name="transferFee" value="無" checked style="width:auto;"> 無</label>
+            <label style="margin:0; font-weight:400; display:flex; gap:5px; align-items:center;"><input type="radio" name="transferFee" value="內含" style="width:auto;"> 內含</label>
+            <label style="margin:0; font-weight:400; display:flex; gap:5px; align-items:center;"><input type="radio" name="transferFee" value="外加" style="width:auto;"> 外加</label>
+            <input type="text" id="transferFeeAmount" placeholder="外加金額" style="flex:1;">
+          </div>
+        </div>
+
+        <div class="card output-card" style="background:#fbf9f2;">
+          <div class="output-head">
+            <div class="section-title" style="margin:0;">表單預覽</div>
+            <span style="font-size:11px; color:var(--ink-faint);">即時更新</span>
+          </div>
+          <div id="formPreview"></div>
+          <div style="display:flex; gap:8px; margin-top:14px;">
+            <button class="btn btn-primary" id="savePurchaseBtn" type="button">💾 儲存到收文管理</button>
+            <button class="btn btn-ghost" id="printPurchaseBtn" type="button">🖨️ 列印 A4</button>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <!-- ---- 場地借用申請 ---- -->
+      <div class="formtab-pane" data-pane="venue">
+        <div class="draft-layout">
+          <div class="card form-card">
+            <label>申請單位</label>
+            <select id="venueUnit" style="width:100%;">
+              <option value="家長會">家長會</option><option value="故事團">故事團</option><option value="課輔團">課輔團</option>
+              <option value="導護團">導護團</option><option value="綠手指">綠手指</option><option value="其他">其他</option>
+            </select>
+            <label>申請人</label>
+            <input type="text" id="venueApplicant" placeholder="例：李美玲">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div><label>借用場地</label><input type="text" id="venuePlace" placeholder="例：活動中心"></div>
+              <div><label>使用人數</label><input type="text" id="venueHeadcount" placeholder="例：120人"></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px;">
+              <div><label>使用日期</label><input type="date" id="venueDate"></div>
+              <div><label>起始時間</label><input type="text" id="venueStart" placeholder="例：09:00"></div>
+              <div><label>結束時間</label><input type="text" id="venueEnd" placeholder="例：11:00"></div>
+            </div>
+            <label>用途說明</label>
+            <textarea id="venueDesc" rows="3" placeholder="簡述借用目的與活動內容"></textarea>
+            <div class="ai-toolbar">
+              <button class="btn btn-primary" data-gen="venue" type="button">✎ AI 草擬申請書</button>
+              <button class="btn btn-gold" data-save="venue" type="button">💾 儲存到收文管理</button>
+              <button class="btn btn-ghost" data-print="venue" type="button">🖨️ 列印 A4</button>
+            </div>
+          </div>
+          <div class="card output-card">
+            <div class="output-head">
+              <div class="section-title" style="margin:0;">草稿內容</div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-ghost btn-small" data-refine2="formal" data-pane2="venue" type="button">更正式</button>
+                <button class="btn btn-ghost btn-small" data-refine2="concise" data-pane2="venue" type="button">更精簡</button>
+              </div>
+            </div>
+            <div class="draft-text" id="draftOutput-venue"><div class="placeholder"><div style="font-size:26px;">🏟️</div><div>填妥左側資訊後，點擊「AI 草擬申請書」生成內容。</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---- 捐款收據開立 ---- -->
+      <div class="formtab-pane" data-pane="donation">
+        <div class="draft-layout">
+          <div class="card form-card">
+            <label>捐款人姓名／戶名</label>
+            <input type="text" id="donorName" placeholder="例：陳先生">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div><label>捐款金額</label><input type="text" id="donationAmount" placeholder="例：5,000"></div>
+              <div><label>捐款日期</label><input type="date" id="donationDate"></div>
+            </div>
+            <label>指定用途（選填）</label>
+            <input type="text" id="donationPurpose" placeholder="例：圖書角增設書架">
+            <label>收據抬頭</label>
+            <input type="text" id="donationTitle" placeholder="預設同捐款人姓名">
+            <div class="ai-toolbar">
+              <button class="btn btn-primary" data-gen="donation" type="button">✎ AI 草擬收據與感謝文字</button>
+              <button class="btn btn-gold" data-save="donation" type="button">💾 儲存到收文管理</button>
+              <button class="btn btn-ghost" data-print="donation" type="button">🖨️ 列印 A4</button>
+            </div>
+          </div>
+          <div class="card output-card">
+            <div class="output-head">
+              <div class="section-title" style="margin:0;">草稿內容</div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-ghost btn-small" data-refine2="formal" data-pane2="donation" type="button">更正式</button>
+                <button class="btn btn-ghost btn-small" data-refine2="concise" data-pane2="donation" type="button">更精簡</button>
+              </div>
+            </div>
+            <div class="draft-text" id="draftOutput-donation"><div class="placeholder"><div style="font-size:26px;">🧾</div><div>填妥左側捐款資訊後，點擊「AI 草擬」生成收據文字。</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---- 經費結算報告 ---- -->
+      <div class="formtab-pane" data-pane="settlement">
+        <div class="draft-layout">
+          <div class="card form-card">
+            <label>結算單位</label>
+            <select id="settleUnit" style="width:100%;">
+              <option value="家長會">家長會</option><option value="故事團">故事團</option><option value="課輔團">課輔團</option>
+              <option value="導護團">導護團</option><option value="綠手指">綠手指</option><option value="其他">其他</option>
+            </select>
+            <label>結算期間</label>
+            <input type="text" id="settlePeriod" placeholder="例：114學年度第1學期">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div><label>收入總額</label><input type="text" id="settleIncome" placeholder="例：120,000"></div>
+              <div><label>支出總額</label><input type="text" id="settleExpense" placeholder="例：86,500"></div>
+            </div>
+            <div style="text-align:right; font-size:12.5px; color:var(--ink-soft);">結餘：<strong class="mono" id="settleBalance">$0</strong></div>
+            <label>重點說明</label>
+            <textarea id="settleDesc" rows="3" placeholder="本期主要收支項目、特殊事項說明等"></textarea>
+            <div class="ai-toolbar">
+              <button class="btn btn-primary" data-gen="settlement" type="button">✎ AI 草擬結算報告</button>
+              <button class="btn btn-gold" data-save="settlement" type="button">💾 儲存到收文管理</button>
+              <button class="btn btn-ghost" data-print="settlement" type="button">🖨️ 列印 A4</button>
+            </div>
+          </div>
+          <div class="card output-card">
+            <div class="output-head">
+              <div class="section-title" style="margin:0;">草稿內容</div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-ghost btn-small" data-refine2="formal" data-pane2="settlement" type="button">更正式</button>
+                <button class="btn btn-ghost btn-small" data-refine2="concise" data-pane2="settlement" type="button">更精簡</button>
+              </div>
+            </div>
+            <div class="draft-text" id="draftOutput-settlement"><div class="placeholder"><div style="font-size:26px;">📊</div><div>填妥左側結算資訊後，點擊「AI 草擬結算報告」生成內容。</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---- 委員會議紀錄通知 ---- -->
+      <div class="formtab-pane" data-pane="meeting">
+        <div class="draft-layout">
+          <div class="card form-card">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div><label>會議日期</label><input type="date" id="meetingDate"></div>
+              <div><label>會議時間</label><input type="text" id="meetingTime" placeholder="例：19:30"></div>
+            </div>
+            <label>會議地點</label>
+            <input type="text" id="meetingPlace" placeholder="例：學校會議室">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div><label>主持人</label><input type="text" id="meetingHost" placeholder="例：王建宏會長"></div>
+              <div><label>出席對象</label><input type="text" id="meetingAttendees" placeholder="例：全體財務組委員"></div>
+            </div>
+            <label>討論事項</label>
+            <textarea id="meetingAgenda" rows="3" placeholder="條列本次會議討論／決議事項"></textarea>
+            <div class="ai-toolbar">
+              <button class="btn btn-primary" data-gen="meeting" type="button">✎ AI 草擬會議通知</button>
+              <button class="btn btn-gold" data-save="meeting" type="button">💾 儲存到收文管理</button>
+              <button class="btn btn-ghost" data-print="meeting" type="button">🖨️ 列印 A4</button>
+            </div>
+          </div>
+          <div class="card output-card">
+            <div class="output-head">
+              <div class="section-title" style="margin:0;">草稿內容</div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-ghost btn-small" data-refine2="formal" data-pane2="meeting" type="button">更正式</button>
+                <button class="btn btn-ghost btn-small" data-refine2="concise" data-pane2="meeting" type="button">更精簡</button>
+              </div>
+            </div>
+            <div class="draft-text" id="draftOutput-meeting"><div class="placeholder"><div style="font-size:26px;">🗒️</div><div>填妥左側會議資訊後，點擊「AI 草擬會議通知」生成內容。</div></div></div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ============ 收文管理 ============ -->
+    <section class="view" id="view-incoming">
+      <div class="topbar">
+        <div>
+          <div class="breadcrumb">收文管理</div>
+          <h1>收文管理</h1>
+        </div>
+        <div class="date-chip">依來文機關分類</div>
+      </div>
+      <div class="filter-row">
+        <select id="agencyFilter"><option value="all">全部來文機關</option></select>
+        <button class="btn btn-ghost btn-small" id="resetIncomingFilter">清除篩選</button>
+      </div>
+      <div class="card" style="padding:22px;">
+        <table>
+          <thead><tr><th>文號</th><th>主旨</th><th>收文日期</th><th>辦理期限</th><th>狀態</th><th></th></tr></thead>
+          <tbody id="incomingTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ 發文管理 ============ -->
+    <section class="view" id="view-outgoing">
+      <div class="topbar">
+        <div>
+          <div class="breadcrumb">發文管理</div>
+          <h1>發文管理</h1>
+        </div>
+        <div class="date-chip">追蹤已發文紀錄</div>
+      </div>
+      <div class="card" style="padding:22px;">
+        <table>
+          <thead><tr><th>文號</th><th>主旨</th><th>受文者</th><th>發文日期</th><th>簽核狀態</th><th></th></tr></thead>
+          <tbody id="outgoingTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ 簽核追蹤 ============ -->
+    <section class="view" id="view-approval">
+      <div class="topbar">
+        <div>
+          <div class="breadcrumb">簽核追蹤</div>
+          <h1>簽核流程視覺化</h1>
+        </div>
+        <div class="date-chip">選擇公文以查看進度</div>
+      </div>
+      <div class="flow-select">
+        <select id="approvalDocSelect"></select>
+      </div>
+      <div class="card" style="padding:30px 22px;">
+        <div class="stepper" id="stepperContainer"></div>
+      </div>
+    </section>
+
+    <!-- ============ 公文範本庫 ============ -->
+    <section class="view" id="view-templates">
+      <div class="topbar">
+        <div>
+          <div class="breadcrumb">公文範本庫</div>
+          <h1>常用範本</h1>
+        </div>
+        <div class="date-chip">一鍵套用 AI 填充</div>
+      </div>
+      <div class="tpl-grid" id="tplGrid"></div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ---------------- date ---------------- */
+const today = new Date();
+const minguoYear = today.getFullYear() - 1911;
+document.getElementById('dateChip').textContent =
+  `民國 ${minguoYear} 年 ${today.getMonth()+1} 月 ${today.getDate()} 日`;
+
+/* ---------------- toast ---------------- */
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+/* ---------------- nav ---------------- */
+document.querySelectorAll('.nav-item').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const target = btn.dataset.view;
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+target).classList.add('active');
+  });
+});
+function goTo(view){
+  document.querySelector(`.nav-item[data-view="${view}"]`).click();
+}
+
+/* ---------------- form type tabs (撰寫各項申請表單) ---------------- */
+function switchFormTab(key){
+  document.querySelectorAll('.tab-pill[data-formtab]').forEach(b=> b.classList.toggle('active', b.dataset.formtab === key));
+  document.querySelectorAll('.formtab-pane').forEach(p=> p.classList.toggle('active', p.dataset.pane === key));
+  const activeBtn = document.querySelector(`.tab-pill[data-formtab="${key}"]`);
+  if(activeBtn){
+    document.getElementById('formTabTitle').textContent = activeBtn.dataset.title;
+    document.getElementById('formTabHint').textContent = activeBtn.dataset.hint;
+  }
+}
+document.querySelectorAll('.tab-pill[data-formtab]').forEach(btn=>{
+  btn.addEventListener('click', ()=> switchFormTab(btn.dataset.formtab));
+});
+document.getElementById('addFormTypeBtn').addEventListener('click', ()=>{
+  showToast('「新增表單格式」功能尚未開放，未來將支援自訂表單範本，敬請期待 🛠️');
+});
+
+/* ---------------- mock data ---------------- */
+const recentDocs = [
+  {no:'金家財112-038', subject:'校慶運動會班級道具請購單', type:'請購單', status:'progress', date:'06/24 期限'},
+  {no:'金家財112-037', subject:'畢業典禮感恩禮品採購簽呈', type:'簽呈', status:'pending', date:'06/26 期限'},
+  {no:'金家財112-036', subject:'112學年度第2學期收支結算報告', type:'結算報告', status:'done', date:'06/18 已發文'},
+  {no:'金家財112-035', subject:'防災演習礦泉水及醫護用品請購', type:'請購單', status:'done', date:'06/15 已發文'},
+  {no:'家長會字第089號', subject:'函覆家長會經費補助申請審查結果', type:'函文', status:'urgent', date:'06/27 期限'},
+  {no:'金家財112-034', subject:'圖書角增設書架捐款收據開立', type:'收據', status:'done', date:'06/12 已發文'},
+];
+const STATUS_LABEL = {pending:'待辦', progress:'處理中', done:'已完成', urgent:'緊急'};
+function badge(status){ return `<span class="badge ${status}">${STATUS_LABEL[status]}</span>`; }
+
+document.getElementById('recentDocsTable').innerHTML = recentDocs.map(d=>`
+  <tr><td class="mono" style="font-size:12px;">${d.no}</td><td>${d.subject}</td><td>${d.type}</td><td>${badge(d.status)}</td><td style="color:var(--ink-soft); font-size:12px;">${d.date}</td></tr>
+`).join('');
+
+/* incoming docs grouped by agency */
+const incomingDocs = [
+  {agency:'臺北市政府教育局', no:'北教國字第3120456號', subject:'轉知112學年度家長會經費核銷注意事項', recv:'06/10', due:'06/30', status:'progress'},
+  {agency:'臺北市政府教育局', no:'北教國字第3120512號', subject:'函轉本市學生意外保險理賠作業流程', recv:'06/16', due:'07/05', status:'pending'},
+  {agency:'金華國小', no:'金華學務字第210號', subject:'校慶運動會經費協辦申請', recv:'06/12', due:'06/24', status:'urgent'},
+  {agency:'金華國小', no:'金華總務字第188號', subject:'場地借用（畢業典禮）費用確認', recv:'06/18', due:'06/28', status:'pending'},
+  {agency:'臺北市家長協會聯合會', no:'北市家聯字第057號', subject:'112年度績優家長會經費運用觀摩邀請', recv:'06/14', due:'07/10', status:'progress'},
+];
+function renderIncoming(filter){
+  const groups = {};
+  incomingDocs.forEach(d=>{
+    if(filter!=='all' && d.agency!==filter) return;
+    (groups[d.agency] = groups[d.agency]||[]).push(d);
+  });
+  let html='';
+  Object.keys(groups).forEach(agency=>{
+    html += `<tr class="group-row"><td colspan="6">${agency}</td></tr>`;
+    groups[agency].forEach(d=>{
+      html += `<tr><td class="mono" style="font-size:12px;">${d.no}</td><td>${d.subject}</td><td style="font-size:12px; color:var(--ink-soft);">${d.recv}</td><td style="font-size:12px; color:var(--ink-soft);">${d.due}</td><td>${badge(d.status)}</td><td><button class="btn btn-ghost btn-small">查看</button></td></tr>`;
+    });
+  });
+  document.getElementById('incomingTable').innerHTML = html;
+}
+function rebuildAgencyFilter(){
+  const sel = document.getElementById('agencyFilter');
+  const currentVal = sel.value;
+  const agencies = [...new Set(incomingDocs.map(d=>d.agency))];
+  sel.innerHTML = '<option value="all">全部來文機關</option>' + agencies.map(a=>`<option value="${a}">${a}</option>`).join('');
+  sel.value = agencies.includes(currentVal) ? currentVal : 'all';
+}
+rebuildAgencyFilter();
+document.getElementById('agencyFilter').addEventListener('change', e=> renderIncoming(e.target.value));
+document.getElementById('resetIncomingFilter').addEventListener('click', ()=>{ document.getElementById('agencyFilter').value='all'; renderIncoming('all'); });
+renderIncoming('all');
+
+/* outgoing docs */
+const outgoingDocs = [
+  {no:'金家財112-038', subject:'校慶運動會班級道具請購單', to:'總務處', date:'06/19', status:'progress'},
+  {no:'金家財112-036', subject:'112學年度第2學期收支結算報告', to:'家長委員大會', date:'06/15', status:'done'},
+  {no:'金家財112-035', subject:'防災演習礦泉水及醫護用品請購', to:'總務處', date:'06/12', status:'done'},
+  {no:'金家財112-034', subject:'圖書角增設書架捐款收據開立', to:'捐款人（陳先生）', date:'06/10', status:'done'},
+  {no:'金家財112-033', subject:'六月份班費收支明細公告', to:'全校家長', date:'06/05', status:'done'},
+];
+document.getElementById('outgoingTable').innerHTML = outgoingDocs.map(d=>`
+  <tr><td class="mono" style="font-size:12px;">${d.no}</td><td>${d.subject}</td><td>${d.to}</td><td style="font-size:12px; color:var(--ink-soft);">${d.date}</td><td>${badge(d.status)}</td><td><button class="btn btn-ghost btn-small">查看</button></td></tr>
+`).join('');
+
+/* approval flow */
+const approvalFlows = {
+  '金家財112-038｜校慶運動會班級道具請購單': [
+    {role:'1．申請人', person:'陳怡君委員', when:'06/19 提交申請', state:'done'},
+    {role:'2．財務副會長', person:'林淑芬副會長', when:'06/20 已核', state:'done'},
+    {role:'3．會長', person:'王建宏會長', when:'06/21 已核', state:'done'},
+    {role:'4．出納', person:'張美惠委員', when:'審核中', state:'current'},
+    {role:'5．會計', person:'—', when:'待審核', state:'todo'},
+    {role:'6．領款人', person:'陳怡君委員', when:'待領款', state:'todo'},
+  ],
+  '金家財112-037｜畢業典禮感恩禮品採購簽呈': [
+    {role:'1．申請人', person:'李美玲委員', when:'06/21 提交申請', state:'done'},
+    {role:'2．財務副會長', person:'林淑芬副會長', when:'審核中', state:'current'},
+    {role:'3．會長', person:'—', when:'待審核', state:'todo'},
+    {role:'4．出納', person:'—', when:'待審核', state:'todo'},
+    {role:'5．會計', person:'—', when:'待審核', state:'todo'},
+    {role:'6．領款人', person:'李美玲委員', when:'待領款', state:'todo'},
+  ],
+  '家長會字第089號｜函覆經費補助申請審查結果': [
+    {role:'1．申請人', person:'陳怡君委員', when:'06/22 提交申請', state:'done'},
+    {role:'2．財務副會長', person:'林淑芬副會長', when:'06/22 已核', state:'done'},
+    {role:'3．會長', person:'王建宏會長', when:'06/23 已核', state:'done'},
+    {role:'4．出納', person:'張美惠委員', when:'06/23 已核', state:'done'},
+    {role:'5．會計', person:'周淑玲委員', when:'06/23 已核', state:'done'},
+    {role:'6．領款人', person:'陳怡君委員', when:'06/24 已領款', state:'done'},
+  ],
+};
+const apSelect = document.getElementById('approvalDocSelect');
+apSelect.innerHTML = Object.keys(approvalFlows).map(k=>`<option value="${k}">${k}</option>`).join('');
+function renderStepper(key){
+  const steps = approvalFlows[key];
+  document.getElementById('stepperContainer').innerHTML = steps.map(s=>`
+    <div class="step ${s.state==='done'?'done':s.state==='current'?'current':''}">
+      <div class="line"></div>
+      <div class="circle">${s.state==='done' ? '✓' : (s.state==='current' ? '●' : '')}</div>
+      <div class="role">${s.role}</div>
+      <div class="person">${s.person}</div>
+      <div class="when">${s.when}</div>
+    </div>
+  `).join('');
+}
+apSelect.addEventListener('change', e=> renderStepper(e.target.value));
+renderStepper(apSelect.value);
+
+/* templates */
+const templates = [
+  {icon:'🎪', name:'活動經費請購單', tab:'purchase', desc:'適用各類校內活動之物品／服務採購請款，含明細表與簽核欄。', used:'本月使用 6 次', prefill:{unit:'家長會', desc:'因應校慶運動會辦理需求，採購班級啦啦隊用相關物品，敬請核撥經費。'}},
+  {icon:'🏟️', name:'場地借用申請', tab:'venue', desc:'用於向學校申請場地借用，含使用時段、人數與管理切結事項。', used:'本月使用 2 次', prefill:{desc:'因辦理畢業典禮活動，特申請借用本校活動中心。'}},
+  {icon:'🧾', name:'捐款收據開立', tab:'donation', desc:'家長或外部單位捐款後之正式收據與感謝函範本。', used:'本月使用 3 次', prefill:{purpose:'圖書角增設書架'}},
+  {icon:'📊', name:'經費結算報告', tab:'settlement', desc:'學期或活動結束後之收支結算彙整，供委員大會審查。', used:'本月使用 1 次', prefill:{period:'114學年度第1學期', desc:'彙整本學期收支明細，包含收入、支出與結餘，提供委員審閱。'}},
+  {icon:'🗒️', name:'委員會議紀錄通知', tab:'meeting', desc:'會議召開通知與決議事項紀錄之標準格式。', used:'本月使用 4 次', prefill:{agenda:'討論本月經費編列與核銷進度'}},
+  {icon:'🛟', name:'防災／安全用品採購', tab:'purchase', desc:'防災演習、急救箱等安全相關用品之請購標準格式。', used:'本月使用 1 次', prefill:{unit:'導護團', desc:'配合本學期防災演習需求，採購急救與防護用品，確保師生安全。'}},
+];
+document.getElementById('tplGrid').innerHTML = templates.map((t,i)=>`
+  <div class="card tpl-card">
+    <div class="tpl-icon">${t.icon}</div>
+    <div class="tpl-name">${t.name}</div>
+    <div class="tpl-desc">${t.desc}</div>
+    <div class="tpl-meta">
+      <span>${t.used}</span>
+      <button class="btn btn-gold btn-small" data-tpl="${i}">套用範本</button>
+    </div>
+  </div>
+`).join('');
+document.querySelectorAll('[data-tpl]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const t = templates[btn.dataset.tpl];
+    goTo('ai-draft');
+    switchFormTab(t.tab);
+    if(t.tab === 'purchase'){
+      document.getElementById('applyUnit').value = t.prefill.unit;
+      document.getElementById('actDesc').value = t.prefill.desc;
+      renderFormPreview();
+    } else if(t.tab === 'venue'){
+      document.getElementById('venueDesc').value = t.prefill.desc;
+    } else if(t.tab === 'donation'){
+      document.getElementById('donationPurpose').value = t.prefill.purpose;
+    } else if(t.tab === 'settlement'){
+      document.getElementById('settlePeriod').value = t.prefill.period;
+      document.getElementById('settleDesc').value = t.prefill.desc;
+    } else if(t.tab === 'meeting'){
+      document.getElementById('meetingAgenda').value = t.prefill.agenda;
+    }
+    showToast(`已套用「${t.name}」範本，可繼續填寫`);
+  });
+});
+
+/* ---------------- item rows (請款明細) ---------------- */
+let itemCount = 0;
+function parseAmount(str){
+  const n = parseInt(String(str).replace(/[^\d]/g,''), 10);
+  return isNaN(n) ? 0 : n;
+}
+function calcSubtotal(){
+  return [...document.querySelectorAll('.item-amount')].reduce((sum, el)=> sum + parseAmount(el.value), 0);
+}
+function addItemRow(item='', amount=''){
+  itemCount++;
+  const id = 'row'+itemCount;
+  const wrap = document.createElement('div');
+  wrap.className = 'item-row';
+  wrap.id = id;
+  wrap.innerHTML = `
+    <input type="text" placeholder="項目名稱（例：彩色噴漆）" class="item-name" value="${item}">
+    <input type="text" placeholder="金額" class="item-amount" value="${amount}">
+    <button class="remove-row" title="刪除" type="button">×</button>
+  `;
+  wrap.querySelector('.remove-row').addEventListener('click', ()=> { wrap.remove(); renderFormPreview(); });
+  wrap.querySelectorAll('input').forEach(inp => inp.addEventListener('input', renderFormPreview));
+  document.getElementById('itemRows').appendChild(wrap);
+}
+document.getElementById('addRowBtn').addEventListener('click', ()=> { addItemRow(); renderFormPreview(); });
+addItemRow('彩色噴漆 6罐', '1200');
+addItemRow('啦啦隊彩球 30組', '2400');
+
+/* ---------------- digit boxes for 申請金額 ---------------- */
+function renderDigitBoxes(total){
+  const labels = ['百萬','十萬','萬','千','百','十','元'];
+  const digits = String(Math.max(0, Math.round(total))).padStart(7,' ').slice(-7);
+  let firstSig = digits.split('').findIndex(c => c.trim() !== '' && c !== '0');
+  if(total === 0) firstSig = 6;
+  return `<div class="digit-boxes">` + labels.map((lab,i)=>{
+    const ch = digits[i];
+    const show = (i >= firstSig) ? (ch === ' ' ? '0' : ch) : '';
+    return `<div style="text-align:center;"><div class="digit-box">${show}</div><div class="digit-label">${lab}</div></div>`;
+  }).join('') + `</div>`;
+}
+
+/* ---------------- form preview render ---------------- */
+const FORM_UNITS = ['家長會','故事團','課輔團','導護團','綠手指','其他'];
+function fmtDate(val){
+  if(!val) return '＿＿年＿＿月＿＿日';
+  const [y,m,d] = val.split('-');
+  return `${Number(y)-1911}年${m}月${d}日`;
+}
+function renderFormPreview(){
+  const unit = document.getElementById('applyUnit').value;
+  const applyDate = fmtDate(document.getElementById('applyDate').value);
+  const actDate = fmtDate(document.getElementById('actDate').value);
+  const applicant = document.getElementById('applicant').value.trim() || '＿＿＿＿';
+  const desc = document.getElementById('actDesc').value.trim() || '（尚未填寫活動說明）';
+  const payDate = fmtDate(document.getElementById('payDate').value);
+  const payee = document.getElementById('payee').value.trim() || '＿＿＿＿';
+  const invoiceCount = document.getElementById('invoiceCount').value.trim() || '0';
+  const receiptCount = document.getElementById('receiptCount').value.trim() || '0';
+  const budgetItem = document.getElementById('budgetItem').value.trim() || '－';
+  const paymentMethod = document.getElementById('paymentMethod').value;
+  const donation = document.querySelector('input[name=donation]:checked').value;
+  const donationNote = document.getElementById('donationNote').value.trim();
+  const contentNote = document.getElementById('contentNote').value.trim() || '－';
+  const supplementNote = document.getElementById('supplementNote').value.trim() || '－';
+  const transferFee = document.querySelector('input[name=transferFee]:checked').value;
+  const transferFeeAmount = document.getElementById('transferFeeAmount').value.trim();
+
+  const rows = [...document.querySelectorAll('.item-row')].map(r=>({
+    name: r.querySelector('.item-name').value.trim(),
+    amount: parseAmount(r.querySelector('.item-amount').value)
+  })).filter(r=>r.name);
+  const subtotal = rows.reduce((s,r)=> s + r.amount, 0);
+  document.getElementById('itemSubtotal').textContent = '$' + subtotal.toLocaleString();
+
+  const itemsHtml = rows.length
+    ? rows.map(r=>`<div style="display:flex; justify-content:space-between; padding:2px 0;"><span>${r.name}</span><span class="mono">$${r.amount.toLocaleString()}</span></div>`).join('')
+    : '<span style="color:#999;">（尚未填寫請款明細）</span>';
+
+  document.getElementById('formPreview').innerHTML = `
+    <div class="form-replica">
+      <div class="fr-title">
+        <h2>台北市大安區金華國民小學家長會</h2>
+        <h3>請購單暨黏貼憑證</h3>
+      </div>
+      <div class="fr-no">114學年度 NO. ___________</div>
+      <div class="fr-unit-row">
+        申請單位：${FORM_UNITS.map(u => `${u===unit?'☑':'□'}${u}`).join('　')}
+      </div>
+      <table class="fr-table">
+        <tr>
+          <td class="fr-label-cell">申請日期</td><td>${applyDate}</td>
+          <td class="fr-label-cell">活動日期</td><td>${actDate}</td>
+          <td class="fr-label-cell">申請人 ①</td><td>${applicant}</td>
+        </tr>
+        <tr>
+          <td class="fr-label-cell">活動說明</td>
+          <td colspan="3" style="white-space:pre-wrap;">${desc}</td>
+          <td class="fr-label-cell">申請金額</td>
+          <td>${renderDigitBoxes(subtotal)}</td>
+        </tr>
+        <tr>
+          <td class="fr-label-cell">請款明細</td>
+          <td colspan="5">${itemsHtml}</td>
+        </tr>
+        <tr>
+          <td class="fr-label-cell">領款日期</td><td>${payDate}</td>
+          <td class="fr-label-cell">領款人 ⑤</td><td>${payee}</td>
+          <td colspan="2" style="font-size:10.5px; color:var(--ink-faint);">＊此欄位領款時再簽收填寫＊</td>
+        </tr>
+        <tr>
+          <td class="fr-label-cell">憑證黏貼</td>
+          <td colspan="5" style="text-align:center; color:var(--ink-faint); padding:20px 8px;">
+            ．．．．．憑　證　黏　貼　處．．．．．<br><br>
+            發票 ${invoiceCount} 張／收據 ${receiptCount} 張
+          </td>
+        </tr>
+        <tr><td colspan="6" style="background:var(--paper-deep); text-align:center; font-size:10.5px; font-weight:700; letter-spacing:.1em;">以下家長會人員填寫</td></tr>
+        <tr>
+          <td class="fr-label-cell">單據編號</td><td style="background:#f3f0e6;"></td>
+          <td class="fr-label-cell">指定捐款</td><td colspan="3">${donation}${donation==='是' && donationNote ? '：' + donationNote : ''}</td>
+        </tr>
+        <tr>
+          <td class="fr-label-cell">預算科目</td><td>${budgetItem}</td>
+          <td class="fr-label-cell">付款方式</td><td colspan="3">${paymentMethod}</td>
+        </tr>
+        <tr>
+          <td class="fr-label-cell">內容說明</td><td>${contentNote}</td>
+          <td class="fr-label-cell">補充說明</td><td colspan="3">${supplementNote}</td>
+        </tr>
+        <tr>
+          <td class="fr-label-cell">實際金額</td><td class="mono">$${subtotal.toLocaleString()}</td>
+          <td class="fr-label-cell">匯費</td><td>${transferFee}${transferFee==='外加' && transferFeeAmount ? '：$'+transferFeeAmount : ''}</td>
+          <td class="fr-label-cell">合計金額</td><td class="mono">$${subtotal.toLocaleString()}</td>
+        </tr>
+      </table>
+      <table class="fr-table" style="margin-top:-1px;">
+        <tr>
+          <td class="fr-label-cell" style="text-align:center;">出納 ④</td>
+          <td class="fr-label-cell" style="text-align:center;">會計 ⑥</td>
+          <td class="fr-label-cell" style="text-align:center;">財務副會長 ②</td>
+          <td class="fr-label-cell" style="text-align:center;">會長 ③</td>
+        </tr>
+        <tr style="height:42px;">
+          <td></td><td></td><td></td><td></td>
+        </tr>
+      </table>
+    </div>
+  `;
+}
+
+/* bind live preview to all relevant fields */
+['applyUnit','applyDate','actDate','applicant','actDesc','payDate','payee','payeeAccount',
+ 'invoiceCount','receiptCount','budgetItem','paymentMethod','donationNote','contentNote',
+ 'supplementNote','transferFeeAmount'].forEach(id=>{
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('input', renderFormPreview);
+  if(el && el.tagName === 'SELECT') el.addEventListener('change', renderFormPreview);
+});
+document.querySelectorAll('input[name=donation], input[name=transferFee]').forEach(el=>{
+  el.addEventListener('change', renderFormPreview);
+});
+
+/* ---------------- AI 協助撰寫活動說明 ---------------- */
+async function callClaude(prompt){
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 600,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+  const data = await response.json();
+  const textBlock = (data.content || []).find(b => b.type === 'text');
+  return textBlock ? textBlock.text : '（AI 未回傳內容，請再試一次）';
+}
+
+document.getElementById('aiDescBtn').addEventListener('click', async ()=>{
+  const seed = document.getElementById('actDesc').value.trim();
+  const unit = document.getElementById('applyUnit').value;
+  if(!seed){ showToast('請先在活動說明欄位輸入關鍵字或簡述'); return; }
+  const btn = document.getElementById('aiDescBtn');
+  btn.disabled = true;
+  btn.textContent = '生成中…';
+  const prompt = `你是台灣國小家長會的公文文書助理。請將下列關鍵字／簡述，改寫成一段適合填入「請購單」表單中「活動說明」欄位的正式文字，限制在1～2句、約40字以內，語氣正式精簡，不要加任何前言或引號。\n\n申請單位：${unit}\n關鍵字／簡述：${seed}`;
+  try{
+    const text = await callClaude(prompt);
+    document.getElementById('actDesc').value = text.trim();
+    renderFormPreview();
+  }catch(e){
+    showToast('AI 生成失敗，請稍後再試');
+  }finally{
+    btn.disabled = false;
+    btn.textContent = '✎ AI 協助撰寫';
+  }
+});
+
+document.querySelectorAll('[data-refine]').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    const current = document.getElementById('actDesc').value.trim();
+    if(!current){ showToast('活動說明欄位目前是空的'); return; }
+    const kind = btn.dataset.refine;
+    const instruction = kind === 'formal'
+      ? '請將以下「活動說明」文字改寫得更正式、更符合公文用語，仍維持在1～2句、約40字以內。只輸出改寫後文字，不要加前言或引號。'
+      : '請將以下「活動說明」文字精簡化，刪除贅字，控制在20字以內。只輸出改寫後文字，不要加前言或引號。';
+    btn.disabled = true;
+    try{
+      const text = await callClaude(`${instruction}\n\n原文：${current}`);
+      document.getElementById('actDesc').value = text.trim();
+      renderFormPreview();
+    }catch(e){
+      showToast('處理失敗，請稍後再試');
+    }finally{
+      btn.disabled = false;
+    }
+  });
+});
+
+/* set default dates to today and initial render */
+(function initDates(){
+  const iso = today.toISOString().slice(0,10);
+  document.getElementById('applyDate').value = iso;
+  document.getElementById('actDate').value = iso;
+})();
+renderFormPreview();
+
+/* ---------------- 結算報告：結餘自動計算 ---------------- */
+function renderSettleBalance(){
+  const income = parseAmount(document.getElementById('settleIncome').value);
+  const expense = parseAmount(document.getElementById('settleExpense').value);
+  document.getElementById('settleBalance').textContent = '$' + (income - expense).toLocaleString();
+}
+['settleIncome','settleExpense'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', renderSettleBalance);
+});
+renderSettleBalance();
+
+/* ---------------- 其他表單類型：AI 草擬與優化（場地借用／捐款收據／經費結算／會議通知） ---------------- */
+const otherDrafts = {}; // 各 pane 目前的草稿文字，供「更正式／更精簡」使用
+
+function buildOtherPrompt(pane){
+  if(pane === 'venue'){
+    const unit = document.getElementById('venueUnit').value;
+    const applicant = document.getElementById('venueApplicant').value.trim();
+    const place = document.getElementById('venuePlace').value.trim();
+    const headcount = document.getElementById('venueHeadcount').value.trim();
+    const date = document.getElementById('venueDate').value;
+    const start = document.getElementById('venueStart').value.trim();
+    const end = document.getElementById('venueEnd').value.trim();
+    const desc = document.getElementById('venueDesc').value.trim();
+    if(!applicant || !place || !desc) return null;
+    return `你是台灣國小家長會的公文文書專家。請依下列資訊草擬一份正式的「場地借用申請書」內容，使用台灣公文慣用格式（包含申請單位、申請人、借用場地、使用時間、用途說明、簽核欄位）。只輸出公文內容本身，不要加前言。\n\n申請單位：${unit}\n申請人：${applicant}\n借用場地：${place}\n使用日期：${fmtDate(date)}　時間：${start||'未填'}～${end||'未填'}\n使用人數：${headcount||'未填'}\n用途說明：${desc}`;
+  }
+  if(pane === 'donation'){
+    const name = document.getElementById('donorName').value.trim();
+    const amount = document.getElementById('donationAmount').value.trim();
+    const date = document.getElementById('donationDate').value;
+    const purpose = document.getElementById('donationPurpose').value.trim();
+    const title = document.getElementById('donationTitle').value.trim() || name;
+    if(!name || !amount) return null;
+    return `你是台灣國小家長會的公文文書專家。請依下列資訊草擬一份正式的「捐款收據」內容與一段簡短感謝文字，使用台灣公文慣用格式。只輸出內容本身，不要加前言。\n\n捐款人／戶名：${name}\n收據抬頭：${title}\n捐款金額：$${amount}\n捐款日期：${fmtDate(date)}\n指定用途：${purpose||'未指定，由家長會統籌運用'}`;
+  }
+  if(pane === 'settlement'){
+    const unit = document.getElementById('settleUnit').value;
+    const period = document.getElementById('settlePeriod').value.trim();
+    const income = document.getElementById('settleIncome').value.trim();
+    const expense = document.getElementById('settleExpense').value.trim();
+    const desc = document.getElementById('settleDesc').value.trim();
+    if(!period || !income || !expense) return null;
+    const balance = parseAmount(income) - parseAmount(expense);
+    return `你是台灣國小家長會的公文文書專家。請依下列資訊草擬一份正式的「經費結算報告」內容，使用台灣公文慣用格式，包含收入、支出、結餘與重點說明。只輸出內容本身，不要加前言。\n\n結算單位：${unit}\n結算期間：${period}\n收入總額：$${income}\n支出總額：$${expense}\n結餘：$${balance.toLocaleString()}\n重點說明：${desc||'無'}`;
+  }
+  if(pane === 'meeting'){
+    const date = document.getElementById('meetingDate').value;
+    const time = document.getElementById('meetingTime').value.trim();
+    const place = document.getElementById('meetingPlace').value.trim();
+    const host = document.getElementById('meetingHost').value.trim();
+    const attendees = document.getElementById('meetingAttendees').value.trim();
+    const agenda = document.getElementById('meetingAgenda').value.trim();
+    if(!place || !agenda) return null;
+    return `你是台灣國小家長會的公文文書專家。請依下列資訊草擬一份正式的「委員會議紀錄通知」內容，使用台灣公文慣用格式，包含會議時間地點、主持人、出席對象與討論事項。只輸出內容本身，不要加前言。\n\n會議日期：${fmtDate(date)}　時間：${time||'未填'}\n會議地點：${place}\n主持人：${host||'未填'}\n出席對象：${attendees||'未填'}\n討論事項：${agenda}`;
+  }
+  return null;
+}
+
+document.querySelectorAll('[data-gen]').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    const pane = btn.dataset.gen;
+    const prompt = buildOtherPrompt(pane);
+    const outputEl = document.getElementById('draftOutput-' + pane);
+    if(!prompt){
+      showToast('請先填妥左側必要欄位');
+      return;
+    }
+    outputEl.innerHTML = `<div class="placeholder"><div class="loading-dots"><span></span><span></span><span></span></div><div>AI 正在草擬內容…</div></div>`;
+    btn.disabled = true;
+    try{
+      const text = await callClaude(prompt);
+      otherDrafts[pane] = text;
+      outputEl.textContent = text;
+    }catch(e){
+      outputEl.innerHTML = `<div class="placeholder">⚠️ 生成失敗，請稍後再試。</div>`;
+    }finally{
+      btn.disabled = false;
+    }
+  });
+});
+
+document.querySelectorAll('[data-refine2]').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    const pane = btn.dataset.pane2;
+    const kind = btn.dataset.refine2;
+    const current = otherDrafts[pane];
+    const outputEl = document.getElementById('draftOutput-' + pane);
+    if(!current){ showToast('請先生成草稿，再進行優化'); return; }
+    const instruction = kind === 'formal'
+      ? '請將以下公文草稿改寫得更正式、更符合台灣公部門公文用語慣例，用詞莊重，但維持原有資訊與結構。只輸出修改後的完整內容，不要加前言。'
+      : '請將以下公文草稿精簡化，刪除冗詞贅字，保留所有必要資訊（金額、日期、項目），讓內容更簡潔易讀。只輸出修改後的完整內容，不要加前言。';
+    btn.disabled = true;
+    outputEl.innerHTML = `<div class="placeholder"><div class="loading-dots"><span></span><span></span><span></span></div><div>AI 正在調整內容…</div></div>`;
+    try{
+      const text = await callClaude(`${instruction}\n\n---原始草稿---\n${current}`);
+      otherDrafts[pane] = text;
+      outputEl.textContent = text;
+    }catch(e){
+      outputEl.innerHTML = `<div class="placeholder">⚠️ 處理失敗，請稍後再試。</div>`;
+    }finally{
+      btn.disabled = false;
+    }
+  });
+});
+
+/* ---------------- 儲存到收文管理 ---------------- */
+let internalDocCounter = 51;
+function genInternalNo(){
+  return `金家財${minguoYear}申-${String(internalDocCounter++).padStart(3,'0')}`;
+}
+function formatMD(d){
+  return `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+}
+function addDaysFromToday(n){
+  const d = new Date(today);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+function pushIncomingRecord(agency, subject, status='pending'){
+  incomingDocs.unshift({
+    agency,
+    no: genInternalNo(),
+    subject,
+    recv: formatMD(today),
+    due: formatMD(addDaysFromToday(7)),
+    status
+  });
+  rebuildAgencyFilter();
+  renderIncoming(document.getElementById('agencyFilter').value);
+  document.getElementById('nav-incoming-count').textContent = incomingDocs.length;
+}
+
+function saveToIncoming(pane){
+  let agency, subject;
+
+  if(pane === 'purchase'){
+    const unit = document.getElementById('applyUnit').value;
+    const applicant = document.getElementById('applicant').value.trim();
+    const desc = document.getElementById('actDesc').value.trim();
+    const hasItems = [...document.querySelectorAll('.item-name')].some(el=>el.value.trim());
+    if(!applicant || !desc || !hasItems){ showToast('請先填妥申請人、活動說明與至少一筆請款明細'); return; }
+    agency = unit;
+    subject = `請購單－${desc.slice(0,22)}${desc.length>22?'…':''}`;
+  } else if(pane === 'venue'){
+    const unit = document.getElementById('venueUnit').value;
+    const applicant = document.getElementById('venueApplicant').value.trim();
+    const place = document.getElementById('venuePlace').value.trim();
+    const desc = document.getElementById('venueDesc').value.trim();
+    if(!applicant || !place || !desc){ showToast('請先填妥申請人、借用場地與用途說明'); return; }
+    agency = unit;
+    subject = `場地借用申請－${place}`;
+  } else if(pane === 'donation'){
+    const name = document.getElementById('donorName').value.trim();
+    const amount = document.getElementById('donationAmount').value.trim();
+    if(!name || !amount){ showToast('請先填妥捐款人姓名與金額'); return; }
+    agency = '家長會';
+    subject = `捐款收據開立－${name}　$${amount}`;
+  } else if(pane === 'settlement'){
+    const unit = document.getElementById('settleUnit').value;
+    const period = document.getElementById('settlePeriod').value.trim();
+    const income = document.getElementById('settleIncome').value.trim();
+    const expense = document.getElementById('settleExpense').value.trim();
+    if(!period || !income || !expense){ showToast('請先填妥結算期間、收入總額與支出總額'); return; }
+    agency = unit;
+    subject = `經費結算報告－${period}`;
+  } else if(pane === 'meeting'){
+    const place = document.getElementById('meetingPlace').value.trim();
+    const agenda = document.getElementById('meetingAgenda').value.trim();
+    if(!place || !agenda){ showToast('請先填妥會議地點與討論事項'); return; }
+    agency = '家長會';
+    subject = `委員會議紀錄通知－${place}`;
+  }
+
+  pushIncomingRecord(agency, subject);
+  showToast(`已儲存「${subject}」至收文管理`);
+  goTo('incoming');
+}
+
+document.getElementById('savePurchaseBtn').addEventListener('click', ()=> saveToIncoming('purchase'));
+document.querySelectorAll('[data-save]').forEach(btn=>{
+  btn.addEventListener('click', ()=> saveToIncoming(btn.dataset.save));
+});
+
+/* ---------------- 列印 A4 ---------------- */
+function openPrintWindow(bodyHtml){
+  const w = window.open('', '_blank', 'width=900,height=1000');
+  if(!w){ showToast('瀏覽器擋住了列印視窗，請允許彈出視窗後再試'); return; }
+  w.document.write(`<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<title>列印預覽</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  @page{ size:A4; margin:16mm; }
+  *{ box-sizing:border-box; }
+  body{ font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif; color:#1a1a1a; margin:0; padding:6mm; }
+  h2,h3{ font-family:'Noto Serif TC',serif; text-align:center; margin:4px 0; }
+  h2{ font-size:17px; } h3{ font-size:15px; text-decoration:underline; text-decoration-thickness:2px; }
+  table{ border-collapse:collapse; width:100%; font-size:12px; margin-top:8px;}
+  td{ border:1px solid #222; padding:7px 9px; vertical-align:middle; line-height:1.6;}
+  .fr-label-cell{ background:#f2efe2; font-weight:700; white-space:nowrap; width:1%;}
+  .fr-no{ text-align:right; font-size:11px; padding:0 4px 6px; color:#444;}
+  .fr-unit-row{ padding:7px 4px; border-top:1.5px solid #222; font-size:12px; line-height:1.8;}
+  .digit-boxes{ display:flex; }
+  .digit-box{ width:20px;height:20px;border:1px solid #222; display:flex; align-items:center; justify-content:center; font-size:11px; margin-left:-1px; font-family:monospace;}
+  .digit-box:first-child{ margin-left:0; }
+  .digit-label{ font-size:8px; text-align:center; color:#555; }
+  .print-doc-body{ white-space:pre-wrap; font-size:14px; line-height:2; padding:6px 2px; }
+  .print-sign-row{ display:flex; justify-content:space-between; margin-top:70px; font-size:13px; }
+  .print-date{ text-align:right; font-size:12px; margin:10px 4px 0; color:#444; }
+  @media print{ .no-print{ display:none; } }
+</style>
+</head>
+<body>
+  <div class="no-print" style="text-align:center; margin-bottom:10px;">
+    <button onclick="window.print()" style="padding:8px 18px; font-size:13px; cursor:pointer;">🖨️ 列印</button>
+  </div>
+  ${bodyHtml}
+</body>
+</html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(()=> w.print(), 400);
+}
+
+function printForm(pane){
+  if(pane === 'purchase'){
+    const formHtml = document.getElementById('formPreview').innerHTML;
+    openPrintWindow(formHtml);
+    return;
+  }
+  const draft = otherDrafts[pane];
+  if(!draft){ showToast('請先點擊「AI 草擬」生成內容後再列印'); return; }
+  const tabBtn = document.querySelector(`.tab-pill[data-formtab="${pane}"]`);
+  const titleText = tabBtn ? tabBtn.dataset.title : '申請文件';
+  const todayStr = `民國${minguoYear}年${today.getMonth()+1}月${today.getDate()}日`;
+  const bodyHtml = `
+    <h2>台北市大安區金華國民小學家長會</h2>
+    <h3>${titleText}</h3>
+    <div class="print-date">日期：${todayStr}</div>
+    <div class="print-doc-body">${draft}</div>
+    <div class="print-sign-row">
+      <div>申請人：＿＿＿＿＿＿＿＿</div>
+      <div>財務副會長：＿＿＿＿＿＿＿＿</div>
+      <div>會長：＿＿＿＿＿＿＿＿</div>
+    </div>
+  `;
+  openPrintWindow(bodyHtml);
+}
+
+document.getElementById('printPurchaseBtn').addEventListener('click', ()=> printForm('purchase'));
+document.querySelectorAll('[data-print]').forEach(btn=>{
+  btn.addEventListener('click', ()=> printForm(btn.dataset.print));
+});
+</script>
+</body>
+</html>
